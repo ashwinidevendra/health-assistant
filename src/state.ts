@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import { PRODUCTS, chemistById, productById } from './domain/catalogue.ts';
 import { newCareFlags } from './domain/careFlags.ts';
-import { addDays, todayIso } from './domain/dates.ts';
+import { addDays, resumeToday, todayIso } from './domain/dates.ts';
 import { advanceOrder, placeOrder } from './domain/orders.ts';
 import { todaysReminder } from './domain/reminders.ts';
 import type { CareFlag, CarePatternId, Order, Profile, Progress, ProgressAnswer, Reminder, RoutineItem } from './domain/types.ts';
@@ -60,10 +60,17 @@ function recordTodaysReminder(state: AppState): AppState {
     products: PRODUCTS,
     orders: state.orders,
     progress: state.progress,
+    flags: state.flags,
     shown: state.reminders,
     today: state.today,
   });
-  if (!reminder || state.reminders.some((r) => r.key === reminder.key)) return state;
+  if (!reminder || reminder.on !== state.today) return state;
+  const earlier = state.reminders.some((r) => r.key === reminder.key && r.on !== state.today);
+  if (earlier) {
+    // Left open on an earlier day: bring it back today.
+    return { ...state, reminders: state.reminders.map((r) => (r.key === reminder.key ? reminder : r)) };
+  }
+  if (state.reminders.some((r) => r.key === reminder.key)) return state;
   return { ...state, reminders: [...state.reminders, reminder] };
 }
 
@@ -109,10 +116,10 @@ function apply(state: AppState, action: Action): AppState {
     }
     case 'answerProgress': {
       const product = productById(action.productId);
-      const concern = product.concerns.find((c) => state.profile?.concerns.includes(c)) ?? product.concerns[0];
+      const mine = product.concerns.filter((c) => state.profile?.concerns.includes(c));
       const answer: ProgressAnswer = {
         productId: action.productId,
-        concern,
+        concerns: mine.length ? mine : product.concerns,
         check: action.check,
         on: state.today,
         answer: action.answer,
@@ -138,7 +145,8 @@ function load(): AppState {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (!saved) return initialState();
   try {
-    return recordTodaysReminder({ ...initialState(), ...(JSON.parse(saved) as Partial<AppState>) });
+    const restored = { ...initialState(), ...(JSON.parse(saved) as Partial<AppState>) };
+    return recordTodaysReminder({ ...restored, today: resumeToday(restored.today, todayIso()) });
   } catch {
     return initialState();
   }

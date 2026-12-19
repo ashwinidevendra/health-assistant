@@ -1,5 +1,6 @@
 import { addDays, daysBetween } from './dates.ts';
-import type { Order, Product, ProgressAnswer, Reminder, RoutineItem } from './types.ts';
+import { isPaused } from './recommend.ts';
+import type { CareFlag, Order, Product, ProgressAnswer, Reminder, RoutineItem } from './types.ts';
 
 export const REFILL_DAYS_BEFORE = 5;
 export const PROGRESS_EVERY_DAYS = 28;
@@ -14,26 +15,28 @@ interface ReminderInput {
   products: Product[];
   orders: Order[];
   progress: ProgressAnswer[];
+  flags: CareFlag[];
   shown: Reminder[];
   today: string;
 }
 
 /**
  * Today's one Reminder. If one was already shown today, that one again;
- * otherwise the most urgent due one not yet shown: refill, then progress check, then reapply.
+ * otherwise the most urgent due one she has not acted on: refill, then progress check, then reapply.
+ * A reminder left open on an earlier day comes back. No refill while a Care flag pauses the product.
  */
 export function todaysReminder(input: ReminderInput): Reminder | null {
-  const { routine, products, orders, progress, shown, today } = input;
+  const { routine, products, orders, progress, flags, shown, today } = input;
   const alreadyToday = shown.find((r) => r.on === today);
   if (alreadyToday) return alreadyToday;
 
-  const shownKeys = new Set(shown.map((r) => r.key));
+  const doneKeys = new Set(shown.filter((r) => r.done).map((r) => r.key));
   const product = (id: string) => products.find((p) => p.id === id);
   const candidates: Omit<Reminder, 'on'>[] = [];
 
   for (const item of routine) {
     const p = product(item.productId);
-    if (!p) continue;
+    if (!p || isPaused(p, flags)) continue;
     const runOut = runOutDate(item, p);
     const reordered = orders.some((o) => o.productId === p.id && o.status !== 'delivered');
     if (!reordered && daysBetween(today, runOut) <= REFILL_DAYS_BEFORE) {
@@ -74,6 +77,6 @@ export function todaysReminder(input: ReminderInput): Reminder | null {
     });
   }
 
-  const next = candidates.find((c) => !shownKeys.has(c.key));
+  const next = candidates.find((c) => !doneKeys.has(c.key));
   return next ? { ...next, on: today } : null;
 }

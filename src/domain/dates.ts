@@ -12,6 +12,11 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 }
 
+/** On reopening: the real date, unless the demo clock is already ahead of it. */
+export function resumeToday(savedToday: string, realToday: string): string {
+  return savedToday > realToday ? savedToday : realToday;
+}
+
 export function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }

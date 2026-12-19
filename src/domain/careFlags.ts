@@ -40,22 +40,26 @@ function quizPatterns(profile: Profile): Pattern[] {
   return patterns;
 }
 
+/** Two checks in a row (about 8 weeks) on the same product with no improvement. */
 function noImprovementPatterns(progress: ProgressAnswer[]): Pattern[] {
-  const concerns = [...new Set(progress.map((p) => p.concern))];
-  return concerns.flatMap((concern): Pattern[] => {
-    const answers = progress.filter((p) => p.concern === concern).sort((a, b) => a.on.localeCompare(b.on));
-    const lastTwo = answers.slice(-2);
-    const stuck = lastTwo.length === 2 && lastTwo.every((a) => a.answer !== 'better');
-    if (!stuck) return [];
-    return [
-      {
-        id: `no-improvement:${concern}`,
-        concern,
-        doctor: 'a dermatologist',
-        message: `About 8 weeks of products have not helped this concern. It is worth seeing a dermatologist. ${NOT_A_DIAGNOSIS}`,
-      },
-    ];
-  });
+  const stuckConcerns = new Set<Concern>();
+  for (const productId of new Set(progress.map((p) => p.productId))) {
+    const answers = progress.filter((p) => p.productId === productId).sort((a, b) => a.check - b.check);
+    const [prev, last] = answers.slice(-2);
+    const stuck =
+      prev !== undefined &&
+      last !== undefined &&
+      last.check === prev.check + 1 &&
+      prev.answer !== 'better' &&
+      last.answer !== 'better';
+    if (stuck) last.concerns.forEach((c) => stuckConcerns.add(c));
+  }
+  return [...stuckConcerns].map((concern) => ({
+    id: `no-improvement:${concern}` as const,
+    concern,
+    doctor: 'a dermatologist',
+    message: `About 8 weeks of a product have not helped this concern. It is worth seeing a dermatologist. ${NOT_A_DIAGNOSIS}`,
+  }));
 }
 
 /** New Care flags for her answers. A pattern already raised (open or dismissed) never fires again. */

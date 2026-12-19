@@ -13,6 +13,18 @@ export interface ConcernShelf {
   pausedReason?: string;
 }
 
+/**
+ * True while an open Care flag covers one of the product's concerns, or while an open flag
+ * with no concern (such as the blood-test flag) is up and the product is a supplement.
+ */
+export function isPaused(product: Product, flags: CareFlag[]): boolean {
+  return flags.some(
+    (f) =>
+      !f.dismissed &&
+      (f.concern === null ? product.kind === 'supplement' : product.concerns.includes(f.concern)),
+  );
+}
+
 export const SUPPLEMENT_NOTE = 'General nutrition only. Check with your doctor before starting a supplement.';
 
 /** The Shop: products for each of her concerns, paused for concerns with an open Care flag. */
@@ -36,6 +48,7 @@ export function recommend(
 
     const recommendations = products
       .filter((p) => p.concerns.includes(concern))
+      .filter((p) => !isPaused(p, flags))
       .filter((p) => !p.skinTypes || p.kind !== 'skincare' || p.skinTypes.includes(profile.skinType))
       .flatMap((product) => {
         const chemist = byDistance.find((c) => c.stock.includes(product.id));

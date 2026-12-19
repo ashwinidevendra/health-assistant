@@ -73,7 +73,8 @@ export type Progress = 'better' | 'same' | 'worse';
 
 export interface ProgressAnswer {
   productId: string;
-  concern: Concern;
+  /** Her concerns this product covers; the answer counts for each. */
+  concerns: Concern[];
   /** Which 4-weekly check this answers: 1, 2, 3... */
   check: number;
   on: string;

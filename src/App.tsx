@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Onboarding } from './components/Onboarding.tsx';
 import { CareFlags, Orders, ReminderCard, Routine, SummaryDialog } from './components/Panels.tsx';
 import { Shop } from './components/Shop.tsx';
-import { PARTNER_CHEMISTS, PRODUCTS, CONCERN_LABELS } from './domain/catalogue.ts';
-import { recommend } from './domain/recommend.ts';
+import { PARTNER_CHEMISTS, PRODUCTS, CONCERN_LABELS, productById } from './domain/catalogue.ts';
+import { isPaused, recommend } from './domain/recommend.ts';
 import { doctorSummary } from './domain/summary.ts';
 import { useAppState } from './state.ts';
 
@@ -31,6 +31,7 @@ export function App() {
   const shelves = recommend(profile, PRODUCTS, PARTNER_CHEMISTS, state.flags);
 
   const reorder = (productId: string) => {
+    if (isPaused(productById(productId), state.flags)) return;
     const last = state.orders.find((o) => o.productId === productId);
     const chemistId = last?.chemistId ?? shelves.flatMap((s) => s.recommendations).find((r) => r.product.id === productId)?.chemist.id;
     if (chemistId) dispatch({ type: 'placeOrder', productId, chemistId, address: last?.address ?? state.address });
