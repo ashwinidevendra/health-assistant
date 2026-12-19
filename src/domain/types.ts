@@ -45,6 +45,12 @@ export interface Product {
   avoidInPregnancy?: boolean;
   tips: string[];
   marginPct: number;
+  /** Packaging shape and colour for the drawn product picture. */
+  form: 'dropper' | 'tube' | 'jar' | 'pump' | 'pills';
+  color: string;
+  /** Sample average rating out of 5, and how many ratings it has. */
+  rating: number;
+  ratingCount: number;
 }
 
 export interface PartnerChemist {

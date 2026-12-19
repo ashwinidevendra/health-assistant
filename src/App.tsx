@@ -16,7 +16,7 @@ type Tab = 'today' | 'shelf' | 'shop' | 'orders';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
-  { id: 'shelf', label: 'Shelf', icon: 'shelf' },
+  { id: 'shelf', label: 'Home', icon: 'home' },
   { id: 'shop', label: 'Shop', icon: 'bag' },
   { id: 'orders', label: 'Orders', icon: 'truck' },
 ];

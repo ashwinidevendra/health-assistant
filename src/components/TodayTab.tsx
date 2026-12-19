@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SIGN_LABELS, productById } from '../domain/catalogue.ts';
 import { takenOn } from '../domain/doses.ts';
+import { personalTips, tipOfTheDay, type PersonalTip, type TipCategory } from '../domain/tips.ts';
 import type { CareFlag, Progress, Reminder, Sign } from '../domain/types.ts';
 import { checkInDue, type Action, type AppState } from '../state.ts';
 import { Chip, Icon, toggle } from './ui.tsx';
@@ -81,6 +82,62 @@ function CheckInCard({ onSave }: { onSave: (signs: Sign[]) => void }) {
           Skip
         </button>
       </div>
+    </section>
+  );
+}
+
+function TipsTile({ tips, today }: { tips: PersonalTip[]; today: string }) {
+  const categories = (['skincare', 'supplements'] as const).filter((c) => tips.some((t) => t.category === c));
+  const [picked, setPicked] = useState<TipCategory>('skincare');
+  const [all, setAll] = useState(false);
+  if (categories.length === 0) return null;
+  const category = categories.includes(picked) ? picked : categories[0];
+  const setCategory = setPicked;
+  const list = tips.filter((t) => t.category === category);
+  const tip = tipOfTheDay(list, today);
+  return (
+    <section className="tile tile-tips">
+      <div className="tips-head">
+        <span className="tile-icon">
+          <Icon name="bulb" size={24} />
+        </span>
+        <span>
+          <span className="tile-title">Tips for you</span>
+          <small>Picked for your skin, age and what you use</small>
+        </span>
+      </div>
+      {categories.length > 1 && (
+        <div className="segmented" role="tablist">
+          {categories.map((c) => (
+            <button key={c} role="tab" aria-selected={category === c} className={category === c ? 'on' : ''} onClick={() => setCategory(c)}>
+              {c === 'skincare' ? 'Skincare' : 'Supplements'}
+            </button>
+          ))}
+        </div>
+      )}
+      {tip && (
+        <div className="tip-today">
+          <p className="big">{tip.text}</p>
+          <small>{tip.why}</small>
+        </div>
+      )}
+      {list.length > 1 && (
+        <button className="link" onClick={() => setAll(!all)}>
+          {all ? 'Show less' : `See all ${list.length} ${category} tips`}
+        </button>
+      )}
+      {all && (
+        <ul className="tip-list">
+          {list
+            .filter((t) => t !== tip)
+            .map((t) => (
+              <li key={t.text}>
+                {t.text}
+                <small>{t.why}</small>
+              </li>
+            ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -180,6 +237,18 @@ export function TodayTab({
         </section>
       )}
 
+      <TipsTile
+        today={state.today}
+        tips={personalTips({
+          age: profile.age,
+          skinType: profile.skinType,
+          issues: profile.issues,
+          pregnantOrTrying: profile.pregnantOrTrying,
+          shelf: state.shelf.map((s) => productById(s.productId)),
+          medicines: state.medicines,
+        })}
+      />
+
       {checkInDue(state) && <CheckInCard onSave={(signs) => dispatch({ type: 'checkIn', signs })} />}
 
       {shelfCount > 0 && (
@@ -191,7 +260,7 @@ export function TodayTab({
               {shelfCount > 2 ? ` and ${shelfCount - 2} more` : ''}
             </small>
           </span>
-          <Icon name="shelf" />
+          <Icon name="home" />
         </button>
       )}
 

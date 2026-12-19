@@ -3,6 +3,9 @@ import { CONCERN_LABELS, PRODUCTS, productById } from '../domain/catalogue.ts';
 import { SUPPLEMENT_NOTE, isPaused, recommend, withChemist, type Recommendation } from '../domain/recommend.ts';
 import { starterRoutine } from '../domain/starter.ts';
 import { careConcerns, type Action, type AppState } from '../state.ts';
+import { ProductImage, Rating, TOP_RATED } from './ProductImage.tsx';
+
+const byRating = (a: Recommendation, b: Recommendation) => b.product.rating - a.product.rating;
 
 function ProductCard({ rec, state, dispatch }: { rec: Recommendation; state: AppState; dispatch: (a: Action) => void }) {
   const [ordering, setOrdering] = useState(false);
@@ -12,13 +15,17 @@ function ProductCard({ rec, state, dispatch }: { rec: Recommendation; state: App
 
   return (
     <li className="product">
+      <ProductImage product={product} />
+      <div className="product-body">
+      {product.rating >= TOP_RATED && <span className="top-rated">Top rated</span>}
       <div className="product-head">
         <strong>{product.name}</strong>
         <span className="price">₹{product.priceInr}</span>
       </div>
+      <Rating product={product} />
       <small className="muted">
         {product.packSize} {product.unit} · {chemist.name}, {chemist.distanceKm} km
-        {owned ? ' · on your shelf' : ''}
+        {owned ? ' · you use this' : ''}
       </small>
       <small className="tip">{product.tips[0]}</small>
       {product.kind === 'supplement' && <small className="note">{SUPPLEMENT_NOTE}</small>}
@@ -41,6 +48,7 @@ function ProductCard({ rec, state, dispatch }: { rec: Recommendation; state: App
           Order for home delivery
         </button>
       )}
+      </div>
     </li>
   );
 }
@@ -61,11 +69,25 @@ export function ShopTab({ state, dispatch }: { state: AppState; dispatch: (a: Ac
     .filter((p) => !state.shelf.some((s) => s.productId === p.id) && !isPaused(p, state.flags))
     .flatMap((p) => withChemist(p) ?? []);
 
+  const shown = new Set(suggested.map((r) => r.product.id));
+  const topRated = PRODUCTS.filter(
+    (p) =>
+      p.rating >= TOP_RATED &&
+      !shown.has(p.id) &&
+      !isPaused(p, state.flags) &&
+      !(profile.pregnantOrTrying && p.avoidInPregnancy) &&
+      (!profile.skinType || !p.skinTypes || p.skinTypes.includes(profile.skinType)),
+  )
+    .flatMap((p) => withChemist(p) ?? [])
+    .sort(byRating)
+    .slice(0, 4);
+
   return (
     <>
       <header className="hero">
         <h1>Shop</h1>
         <p className="lead">Delivered to your home from a chemist near you.</p>
+        <p className="fine left">Ratings and pictures are sample data for this prototype.</p>
       </header>
 
       {suggested.length > 0 && (
@@ -73,6 +95,17 @@ export function ShopTab({ state, dispatch }: { state: AppState; dispatch: (a: Ac
           <h2>Suggested for you</h2>
           <ul className="products">
             {suggested.map((rec) => (
+              <ProductCard key={rec.product.id} rec={rec} state={state} dispatch={dispatch} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {topRated.length > 0 && (
+        <section className="card">
+          <h2>Top rated near you</h2>
+          <ul className="products">
+            {topRated.map((rec) => (
               <ProductCard key={rec.product.id} rec={rec} state={state} dispatch={dispatch} />
             ))}
           </ul>
@@ -88,7 +121,7 @@ export function ShopTab({ state, dispatch }: { state: AppState; dispatch: (a: Ac
             <p className="muted">Nothing in stock nearby right now.</p>
           ) : (
             <ul className="products">
-              {shelf.recommendations.map((rec) => (
+              {[...shelf.recommendations].sort(byRating).map((rec) => (
                 <ProductCard key={rec.product.id} rec={rec} state={state} dispatch={dispatch} />
               ))}
             </ul>

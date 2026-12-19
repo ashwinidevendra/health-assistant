@@ -1,6 +1,6 @@
 import type { Concern, PartnerChemist, Product, Sign, SkinType } from './types.ts';
 
-/** Sample data. Over-the-counter products only; medicines live in MEDICINE_SAMPLES. */
+/** Sample data, including ratings. Over-the-counter products only; medicines live in MEDICINE_SAMPLES. */
 export const PRODUCTS: Product[] = [
   {
     id: 'gentle-cleanser',
@@ -15,6 +15,10 @@ export const PRODUCTS: Product[] = [
     step: 1,
     tips: ['Use lukewarm water; hot water dries skin further.'],
     marginPct: 20,
+    form: 'tube',
+    color: '#9fc9d9',
+    rating: 4.4,
+    ratingCount: 2310,
   },
   {
     id: 'salicylic-cleanser',
@@ -31,6 +35,10 @@ export const PRODUCTS: Product[] = [
     actives: ['salicylic'],
     tips: ['Use once a day, at night.', 'Skip it on nights you use retinol.'],
     marginPct: 20,
+    form: 'tube',
+    color: '#7fb6a4',
+    rating: 4.6,
+    ratingCount: 5820,
   },
   {
     id: 'vitamin-c-serum',
@@ -46,6 +54,10 @@ export const PRODUCTS: Product[] = [
     actives: ['vitamin-c'],
     tips: ['Apply in the morning, before sunscreen.', 'Store away from sunlight; it darkens when it degrades.'],
     marginPct: 18,
+    form: 'dropper',
+    color: '#f0a54a',
+    rating: 4.5,
+    ratingCount: 3940,
   },
   {
     id: 'niacinamide-serum',
@@ -60,6 +72,10 @@ export const PRODUCTS: Product[] = [
     step: 2,
     tips: ['Use 3–4 drops on clean skin, before moisturiser.'],
     marginPct: 18,
+    form: 'dropper',
+    color: '#c9a8e0',
+    rating: 4.7,
+    ratingCount: 8120,
   },
   {
     id: 'retinol-serum',
@@ -79,6 +95,10 @@ export const PRODUCTS: Product[] = [
       'Use only at night and always wear sunscreen the next day.',
     ],
     marginPct: 20,
+    form: 'dropper',
+    color: '#b5739d',
+    rating: 4.3,
+    ratingCount: 1680,
   },
   {
     id: 'gel-moisturiser',
@@ -94,6 +114,10 @@ export const PRODUCTS: Product[] = [
     step: 3,
     tips: ['A pea-sized amount is enough for the whole face.'],
     marginPct: 20,
+    form: 'jar',
+    color: '#8fd0c4',
+    rating: 4.5,
+    ratingCount: 4210,
   },
   {
     id: 'ceramide-moisturiser',
@@ -109,6 +133,10 @@ export const PRODUCTS: Product[] = [
     step: 3,
     tips: ['Apply on slightly damp skin to lock in moisture.'],
     marginPct: 20,
+    form: 'jar',
+    color: '#e8c4a8',
+    rating: 4.6,
+    ratingCount: 3370,
   },
   {
     id: 'sunscreen-spf50',
@@ -124,6 +152,10 @@ export const PRODUCTS: Product[] = [
     reapplyDaily: true,
     tips: ['Use two finger-lengths for face and neck.', 'Reapply every 3 hours when outdoors.'],
     marginPct: 22,
+    form: 'tube',
+    color: '#f2c94c',
+    rating: 4.8,
+    ratingCount: 9650,
   },
   {
     id: 'hair-serum',
@@ -138,6 +170,10 @@ export const PRODUCTS: Product[] = [
     step: 5,
     tips: ['Apply to the scalp, not the hair.', 'Give it 8–12 weeks before judging results.'],
     marginPct: 20,
+    form: 'dropper',
+    color: '#6c8ebf',
+    rating: 4.2,
+    ratingCount: 1240,
   },
   {
     id: 'mild-shampoo',
@@ -152,6 +188,10 @@ export const PRODUCTS: Product[] = [
     step: 5,
     tips: ['Wash 2–3 times a week; massage the scalp gently, do not scrub.'],
     marginPct: 18,
+    form: 'pump',
+    color: '#a3c98f',
+    rating: 4.4,
+    ratingCount: 2890,
   },
   {
     id: 'vitamin-d',
@@ -166,6 +206,10 @@ export const PRODUCTS: Product[] = [
     step: 6,
     tips: ['Take with your largest meal of the day.'],
     marginPct: 25,
+    form: 'pills',
+    color: '#f5b942',
+    rating: 4.6,
+    ratingCount: 6710,
   },
   {
     id: 'calcium-d3',
@@ -180,6 +224,10 @@ export const PRODUCTS: Product[] = [
     step: 6,
     tips: ['Take after dinner; keep it 2 hours apart from iron or thyroid tablets.'],
     marginPct: 25,
+    form: 'pills',
+    color: '#d9d4cf',
+    rating: 4.4,
+    ratingCount: 2050,
   },
   {
     id: 'vitamin-b12',
@@ -194,6 +242,10 @@ export const PRODUCTS: Product[] = [
     step: 6,
     tips: ['Take in the morning; it can disturb sleep at night.'],
     marginPct: 25,
+    form: 'pills',
+    color: '#e56b6f',
+    rating: 4.5,
+    ratingCount: 1930,
   },
   {
     id: 'biotin',
@@ -208,6 +260,10 @@ export const PRODUCTS: Product[] = [
     step: 6,
     tips: ['Take one tablet after a meal.', 'Tell your doctor before any blood test: biotin can affect results.'],
     marginPct: 25,
+    form: 'pills',
+    color: '#d89bb5',
+    rating: 4.1,
+    ratingCount: 3480,
   },
 ];
 

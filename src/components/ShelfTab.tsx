@@ -98,8 +98,8 @@ export function ShelfTab({ state, dispatch }: { state: AppState; dispatch: (a: A
   return (
     <>
       <header className="hero">
-        <h1>My shelf</h1>
-        <p className="lead">Your routine in the right order. Tap a step for tips.</p>
+        <h1>Home</h1>
+        <p className="lead">Everything you're tracking: your routine in the right order, supplements and medicines. Tap a step for tips.</p>
       </header>
 
       {empty && (

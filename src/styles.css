@@ -781,3 +781,120 @@ pre {
   border-radius: 26px 26px 0 0;
   padding: 22px 18px;
 }
+
+/* Tips tile */
+.tile-tips {
+  background: linear-gradient(150deg, #e7e1fb 0%, #f6f1fd 100%);
+  cursor: default;
+}
+.tile-tips:hover {
+  transform: none;
+}
+.tips-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+.tips-head .tile-icon {
+  margin: 0;
+  color: #5b4bb0;
+}
+.tile-tips .tile-title {
+  display: block;
+  font-size: 1.1rem;
+}
+.segmented {
+  display: inline-flex;
+  background: rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  padding: 3px;
+  justify-self: start;
+  margin-top: 6px;
+  position: relative;
+  z-index: 1;
+}
+.segmented button {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.segmented button.on {
+  background: #fff;
+  color: var(--plum);
+  box-shadow: var(--shadow);
+}
+.tip-today {
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 6px;
+  position: relative;
+  z-index: 1;
+}
+.tip-today .big {
+  margin-bottom: 4px;
+}
+.tile-tips .link {
+  justify-self: start;
+  position: relative;
+  z-index: 1;
+}
+.tip-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.92rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* Shop pictures and ratings */
+.product {
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.product-body {
+  display: grid;
+  gap: 4px;
+}
+.packshot {
+  border-radius: 16px;
+}
+.rating {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.rating strong {
+  color: var(--ink);
+}
+.stars {
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, #f2a93b var(--pct), #e4dbe0 var(--pct));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.top-rated {
+  justify-self: start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #fff1d6;
+  color: #8a5a00;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.fine.left {
+  text-align: left;
+  margin-top: 4px;
+}
