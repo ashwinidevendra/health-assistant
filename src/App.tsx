@@ -1,121 +1,121 @@
 import { useState } from 'react';
-import { Onboarding } from './components/Onboarding.tsx';
-import { CareFlags, Orders, ReminderCard, Routine, SummaryDialog } from './components/Panels.tsx';
-import { Shop } from './components/Shop.tsx';
-import { PARTNER_CHEMISTS, PRODUCTS, CONCERN_LABELS, productById } from './domain/catalogue.ts';
-import { isPaused, recommend } from './domain/recommend.ts';
+import { OrdersTab } from './components/OrdersTab.tsx';
+import { ShelfTab } from './components/ShelfTab.tsx';
+import { ShopTab } from './components/ShopTab.tsx';
+import { StartFlow } from './components/StartFlow.tsx';
+import { SummaryDialog } from './components/SummaryDialog.tsx';
+import { TodayTab } from './components/TodayTab.tsx';
+import { TrackFlow } from './components/TrackFlow.tsx';
+import { ChoosePath, Welcome } from './components/Welcome.tsx';
+import { Disclaimer, Icon, type IconName } from './components/ui.tsx';
+import { PRODUCTS } from './domain/catalogue.ts';
 import { doctorSummary } from './domain/summary.ts';
 import { useAppState } from './state.ts';
 
+type Tab = 'today' | 'shelf' | 'shop' | 'orders';
+
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'today', label: 'Today', icon: 'today' },
+  { id: 'shelf', label: 'Shelf', icon: 'shelf' },
+  { id: 'shop', label: 'Shop', icon: 'bag' },
+  { id: 'orders', label: 'Orders', icon: 'truck' },
+];
+
 export function App() {
   const [state, dispatch] = useAppState();
+  const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<string | null>(null);
-  const [retaking, setRetaking] = useState(false);
   const { profile } = state;
 
-  if (!profile || retaking) {
+  if (state.stage === 'welcome' || !profile) {
     return (
-      <main>
-        <Onboarding
-          initial={profile}
-          onDone={(answers) => {
-            dispatch({ type: 'completeQuiz', profile: answers });
-            setRetaking(false);
+      <div className="app">
+        <Welcome onDone={(name, age) => dispatch({ type: 'welcome', name, age })} />
+      </div>
+    );
+  }
+  if (state.stage === 'choose') {
+    return (
+      <div className="app">
+        <ChoosePath name={profile.name} onChoose={(path) => dispatch({ type: 'choosePath', path })} />
+      </div>
+    );
+  }
+  if (state.stage === 'track') {
+    return (
+      <div className="app">
+        <TrackFlow
+          age={profile.age}
+          skinType={profile.skinType}
+          onCancel={() => dispatch({ type: 'cancelFlow' })}
+          onDone={(r) => {
+            dispatch({ type: 'finishTrack', ...r });
+            setTab('shelf');
           }}
         />
-      </main>
+      </div>
+    );
+  }
+  if (state.stage === 'start') {
+    return (
+      <div className="app">
+        <StartFlow
+          age={profile.age}
+          skinType={profile.skinType}
+          savedAddress={state.address}
+          onCancel={() => dispatch({ type: 'cancelFlow' })}
+          onDone={(r) => {
+            dispatch({ type: 'finishStart', ...r });
+            setTab(r.orderNow ? 'orders' : 'shelf');
+          }}
+        />
+      </div>
     );
   }
 
-  const reminder = state.reminders.find((r) => r.on === state.today && !r.done) ?? null;
-  const shelves = recommend(profile, PRODUCTS, PARTNER_CHEMISTS, state.flags);
-
-  const reorder = (productId: string) => {
-    if (isPaused(productById(productId), state.flags)) return;
-    const last = state.orders.find((o) => o.productId === productId);
-    const chemistId = last?.chemistId ?? shelves.flatMap((s) => s.recommendations).find((r) => r.product.id === productId)?.chemist.id;
-    if (chemistId) dispatch({ type: 'placeOrder', productId, chemistId, address: last?.address ?? state.address });
-  };
-
   return (
-    <main>
-      <header className="card">
-        <div className="product-head">
-          <h1>Hi {profile.name}</h1>
-          <button className="link" onClick={() => setRetaking(true)}>
-            Retake quiz
+    <div className="app">
+      <main className="screen tabbed">
+        {tab === 'today' && (
+          <TodayTab
+            state={state}
+            dispatch={dispatch}
+            goTo={setTab}
+            onSummary={(flag) =>
+              setSummary(
+                doctorSummary({
+                  flag,
+                  name: profile.name,
+                  age: profile.age,
+                  issues: profile.issues,
+                  checkIns: state.checkIns,
+                  shelf: state.shelf,
+                  custom: state.custom,
+                  medicines: state.medicines,
+                  doseLog: state.doseLog,
+                  products: PRODUCTS,
+                  progress: state.progress,
+                  today: state.today,
+                }),
+              )
+            }
+          />
+        )}
+        {tab === 'shelf' && <ShelfTab state={state} dispatch={dispatch} />}
+        {tab === 'shop' && <ShopTab state={state} dispatch={dispatch} />}
+        {tab === 'orders' && <OrdersTab state={state} dispatch={dispatch} />}
+        <Disclaimer />
+      </main>
+      <nav className="tabbar">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={tab === t.id}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+            {t.id === 'today' && state.flags.some((f) => !f.dismissed) && <i className="dot" />}
           </button>
-        </div>
-        <p className="muted">
-          Your concerns: {profile.concerns.map((c) => CONCERN_LABELS[c]).join(', ')} · {profile.skinType} skin
-        </p>
-        <div className="demo">
-          <span>Demo clock: {state.today}</span>
-          <button className="small" onClick={() => dispatch({ type: 'advanceDays', days: 1 })}>
-            +1 day
-          </button>
-          <button className="small" onClick={() => dispatch({ type: 'advanceDays', days: 7 })}>
-            +1 week
-          </button>
-          <button className="small" onClick={() => dispatch({ type: 'advanceDays', days: 28 })}>
-            +4 weeks
-          </button>
-        </div>
-      </header>
-
-      {reminder && (
-        <ReminderCard
-          reminder={reminder}
-          onReorder={() => {
-            reorder(reminder.productId);
-            dispatch({ type: 'closeReminder', key: reminder.key });
-          }}
-          onAnswer={(answer) => {
-            dispatch({ type: 'answerProgress', productId: reminder.productId, check: reminder.check ?? 1, answer });
-            dispatch({ type: 'closeReminder', key: reminder.key });
-          }}
-          onClose={() => dispatch({ type: 'closeReminder', key: reminder.key })}
-        />
-      )}
-
-      <CareFlags
-        flags={state.flags}
-        onSummary={(flag) =>
-          setSummary(doctorSummary(flag, profile, state.routine, PRODUCTS, state.progress, state.today))
-        }
-        onDismiss={(flag) => dispatch({ type: 'dismissFlag', id: flag.id })}
-      />
-
-      <Shop
-        shelves={shelves}
-        savedAddress={state.address}
-        onOrder={(req) => dispatch({ type: 'placeOrder', ...req })}
-      />
-
-      <Orders
-        orders={state.orders}
-        customerName={profile.name}
-        onAdvance={(orderId) => dispatch({ type: 'advanceOrder', orderId })}
-      />
-
-      <Routine routine={state.routine} />
-
-      <footer className="card">
-        <p className="muted">
-          Your quiz answers, routine and care flags stay on this device. A partner chemist only receives your name,
-          address and the items you order.
-        </p>
-        <button
-          className="danger"
-          onClick={() => {
-            if (window.confirm('Delete all your data from this device?')) dispatch({ type: 'deleteAll' });
-          }}
-        >
-          Delete my data
-        </button>
-      </footer>
-
+        ))}
+      </nav>
       {summary && <SummaryDialog text={summary} onClose={() => setSummary(null)} />}
-    </main>
+    </div>
   );
 }

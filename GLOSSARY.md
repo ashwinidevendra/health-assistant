@@ -25,8 +25,24 @@ Guidance on how to use a product, such as order of application or what not to co
 _Avoid_: alert, advice
 
 **Reminder**:
-A routine nudge sent by the app to reapply, refill (timed from how long a pack typically lasts) or check whether a product is working.
+A routine nudge sent by the app to reapply, refill a product or medicine (timed from how long a pack typically lasts) or check whether a product is working.
 _Avoid_: alert, notification
+
+**Shelf**:
+Everything she already uses: catalogue products in routine order, items she typed in, and her prescription medicines.
+_Avoid_: routine list, inventory
+
+**Starter routine**:
+The products suggested when she starts fresh, chosen from her age, skin type, issues and goals, pre-selected so she removes rather than adds.
+_Avoid_: bundle, kit
+
+**Check-in**:
+An optional two-weekly tap of signs she has noticed, such as irregular periods or tiredness; it feeds **Care flags**.
+_Avoid_: quiz, survey, symptom log
+
+**Prescription**:
+A photo of her doctor's prescription plus the medicines she confirms from it; used for dose and refill **Reminders**, and shared with a **Partner chemist** only with her consent.
+_Avoid_: Rx upload, medical record
 
 **Care flag**:
 A message that a pattern is worth a doctor's check, never a diagnosis, with a summary she can show the doctor.

@@ -1,24 +1,27 @@
-export type Concern = 'hair-fall' | 'acne' | 'pigmentation' | 'dryness' | 'dullness';
+export type SkinConcern = 'acne' | 'pigmentation' | 'dryness' | 'dullness' | 'fine-lines';
+export type BodyConcern = 'hair-fall' | 'low-energy' | 'bone-health';
+export type Concern = SkinConcern | BodyConcern;
 export type SkinType = 'oily' | 'dry' | 'combination' | 'sensitive';
-export type SymptomDuration = 'under-3-months' | '3-to-12-months' | 'over-a-year';
+export type Goal = 'skincare' | 'supplements';
+export type Path = 'track' | 'start';
 
-/** Her quiz answers. Stays on her device. */
+/** Who she is. Stays on her device. */
 export interface Profile {
   name: string;
-  skinType: SkinType;
-  concerns: Concern[];
-  symptomDuration: SymptomDuration;
-  irregularPeriods: boolean;
-  heavyPeriods: boolean;
-  tiredOften: boolean;
-  newFacialHair: boolean;
-  acneOnJaw: boolean;
-  currentProducts: string;
-  /** ISO date (YYYY-MM-DD) she finished the quiz. */
+  age: number;
+  /** The tile she chose on first use; unset until she picks one. */
+  path?: Path;
+  /** Asked only when she adds or starts skincare. */
+  skinType?: SkinType;
+  pregnantOrTrying?: boolean;
+  goals: Goal[];
+  /** Issues she picked when starting a routine. */
+  issues: Concern[];
   createdOn: string;
 }
 
 export type ProductKind = 'skincare' | 'haircare' | 'supplement';
+export type RoutineTime = 'am' | 'pm' | 'both';
 
 export interface Product {
   id: string;
@@ -32,10 +35,15 @@ export interface Product {
   unit: 'ml' | 'g' | 'tablets';
   /** Typical amount used per day, in `unit`. */
   dailyUse: number;
-  /** Products that need a daily reapply Reminder, such as sunscreen. */
+  /** When in the day she uses it, and its place in the order (1 = first). */
+  time: RoutineTime;
+  step: number;
+  /** Ingredient tags used for clash checks, such as 'retinol'. */
+  actives?: string[];
   reapplyDaily?: boolean;
+  /** Not advised in pregnancy. */
+  avoidInPregnancy?: boolean;
   tips: string[];
-  /** The app's margin on each Order, as a percentage of price. */
   marginPct: number;
 }
 
@@ -46,27 +54,72 @@ export interface PartnerChemist {
   stock: string[];
 }
 
+/** A prescription medicine she takes, typed in or confirmed by her from her prescription. */
+export interface Medicine {
+  id: string;
+  name: string;
+  /** For example "5 mg". */
+  dose: string;
+  timesPerDay: number;
+  /** Tablets in one strip or pack. */
+  packSize: number;
+  /** Sample price of one pack, when known; unknown medicines cannot be reordered. */
+  priceInr?: number;
+  /** The sample medicine she picked, if any; used to find a chemist with stock. */
+  sampleId?: string;
+  startedOn: string;
+  packOpenedOn: string;
+  prescriptionId?: string;
+}
+
+export interface Prescription {
+  id: string;
+  fileName: string;
+  /** Downscaled photo kept on her device only. */
+  imageDataUrl?: string;
+  uploadedOn: string;
+}
+
+/** How many doses of a medicine she marked taken on a day. */
+export interface DoseLog {
+  medicineId: string;
+  on: string;
+  taken: number;
+}
+
+/** A catalogue product on her shelf. */
+export interface ShelfProduct {
+  productId: string;
+  /** First use; progress checks count from here. */
+  startedOn: string;
+  /** Latest pack; refill timing counts from here. */
+  packOpenedOn: string;
+}
+
+/** Something she uses that is not in the catalogue: listed only. */
+export interface CustomItem {
+  id: string;
+  name: string;
+  kind: 'skincare' | 'supplement';
+  addedOn: string;
+}
+
 export type OrderStatus = 'placed' | 'accepted' | 'out-for-delivery' | 'delivered';
 
 export interface Order {
   id: string;
-  productId: string;
+  itemType: 'product' | 'medicine';
+  itemId: string;
+  itemName: string;
   chemistId: string;
   placedOn: string;
   status: OrderStatus;
   priceInr: number;
   marginInr: number;
   address: string;
+  /** Prescription photo sent for a pharmacist check, with her consent. */
+  prescriptionShared: boolean;
   deliveredOn?: string;
-}
-
-/** A product she is using, added when its Order is delivered. */
-export interface RoutineItem {
-  productId: string;
-  /** First delivery; progress checks count from here. */
-  startedOn: string;
-  /** Latest delivery; refill timing counts from here. */
-  packOpenedOn: string;
 }
 
 export type Progress = 'better' | 'same' | 'worse';
@@ -81,15 +134,30 @@ export interface ProgressAnswer {
   answer: Progress;
 }
 
+export type Sign =
+  | 'irregular-periods'
+  | 'heavy-periods'
+  | 'tired'
+  | 'hair-fall'
+  | 'new-facial-hair'
+  | 'jawline-acne';
+
+/** Optional "How have you been?" answers. An empty list means she skipped or felt fine. */
+export interface CheckIn {
+  on: string;
+  signs: Sign[];
+}
+
 export type CarePatternId =
   | 'hair-fall-irregular-periods'
   | 'heavy-periods-tired-or-hair-fall'
   | 'jaw-acne-hormonal-signs'
-  | `no-improvement:${Concern}`;
+  | `no-improvement:${Concern}`
+  | `missed-doses:${string}`;
 
 export interface CareFlag {
   id: CarePatternId;
-  /** The Shop concern it pauses; null when no concern applies. */
+  /** The Shop concern it pauses; null when none applies (then supplements pause). */
   concern: Concern | null;
   doctor: string;
   message: string;
@@ -97,18 +165,15 @@ export interface CareFlag {
   dismissed: boolean;
 }
 
-export type ReminderKind = 'refill' | 'progress' | 'reapply';
+export type ReminderKind = 'refill' | 'medicine-refill' | 'progress' | 'reapply';
 
 export interface Reminder {
-  /** Unique per occurrence, so each is shown once. */
   key: string;
   kind: ReminderKind;
-  productId: string;
+  /** Product id, or medicine id for medicine refills. */
+  itemId: string;
   message: string;
-  /** For progress checks: which check this is. */
   check?: number;
-  /** Day it was shown. */
   on: string;
-  /** She acted on it or closed it. */
   done?: boolean;
 }

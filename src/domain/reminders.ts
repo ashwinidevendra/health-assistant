@@ -1,17 +1,22 @@
 import { addDays, daysBetween } from './dates.ts';
 import { isPaused } from './recommend.ts';
-import type { CareFlag, Order, Product, ProgressAnswer, Reminder, RoutineItem } from './types.ts';
+import type { CareFlag, Medicine, Order, Product, ProgressAnswer, Reminder, ShelfProduct } from './types.ts';
 
 export const REFILL_DAYS_BEFORE = 5;
 export const PROGRESS_EVERY_DAYS = 28;
 
 /** Pack size divided by typical daily use, counted from when she opened the current pack. */
-export function runOutDate(item: RoutineItem, product: Product): string {
+export function runOutDate(item: ShelfProduct, product: Product): string {
   return addDays(item.packOpenedOn, Math.floor(product.packSize / product.dailyUse));
 }
 
+export function medicineRunOutDate(medicine: Medicine): string {
+  return addDays(medicine.packOpenedOn, Math.floor(medicine.packSize / medicine.timesPerDay));
+}
+
 interface ReminderInput {
-  routine: RoutineItem[];
+  shelf: ShelfProduct[];
+  medicines: Medicine[];
   products: Product[];
   orders: Order[];
   progress: ProgressAnswer[];
@@ -20,60 +25,77 @@ interface ReminderInput {
   today: string;
 }
 
+function daysLeftText(today: string, runOut: string): string {
+  const days = Math.max(0, daysBetween(today, runOut));
+  return `${days} day${days === 1 ? '' : 's'}`;
+}
+
 /**
- * Today's one Reminder. If one was already shown today, that one again;
- * otherwise the most urgent due one she has not acted on: refill, then progress check, then reapply.
- * A reminder left open on an earlier day comes back. No refill while a Care flag pauses the product.
+ * Today's one Reminder. If one was already shown today, that one again; otherwise the most
+ * urgent due one she has not acted on: medicine refill, product refill, progress check, reapply.
+ * A reminder left open on an earlier day comes back. No product refill while a Care flag pauses it.
  */
 export function todaysReminder(input: ReminderInput): Reminder | null {
-  const { routine, products, orders, progress, flags, shown, today } = input;
+  const { shelf, medicines, products, orders, progress, flags, shown, today } = input;
   const alreadyToday = shown.find((r) => r.on === today);
   if (alreadyToday) return alreadyToday;
 
   const doneKeys = new Set(shown.filter((r) => r.done).map((r) => r.key));
-  const product = (id: string) => products.find((p) => p.id === id);
+  const onItsWay = (itemId: string) => orders.some((o) => o.itemId === itemId && o.status !== 'delivered');
   const candidates: Omit<Reminder, 'on'>[] = [];
 
-  for (const item of routine) {
-    const p = product(item.productId);
-    if (!p || isPaused(p, flags)) continue;
-    const runOut = runOutDate(item, p);
-    const reordered = orders.some((o) => o.productId === p.id && o.status !== 'delivered');
-    if (!reordered && daysBetween(today, runOut) <= REFILL_DAYS_BEFORE) {
-      const daysLeft = Math.max(0, daysBetween(today, runOut));
+  for (const m of medicines) {
+    const runOut = medicineRunOutDate(m);
+    if (!onItsWay(m.id) && daysBetween(today, runOut) <= REFILL_DAYS_BEFORE) {
       candidates.push({
-        key: `refill:${p.id}:${runOut}`,
-        kind: 'refill',
-        productId: p.id,
-        message: `${p.name} runs out in about ${daysLeft} day${daysLeft === 1 ? '' : 's'}. Reorder for home delivery?`,
+        key: `medicine-refill:${m.id}:${runOut}`,
+        kind: 'medicine-refill',
+        itemId: m.id,
+        message: `${m.name} ${m.dose} runs out in about ${daysLeftText(today, runOut)}. Reorder before you run out.`,
       });
     }
   }
 
-  for (const item of routine) {
-    const p = product(item.productId);
+  const productOf = (id: string) => products.find((p) => p.id === id);
+
+  for (const item of shelf) {
+    const p = productOf(item.productId);
+    if (!p || isPaused(p, flags)) continue;
+    const runOut = runOutDate(item, p);
+    if (!onItsWay(p.id) && daysBetween(today, runOut) <= REFILL_DAYS_BEFORE) {
+      candidates.push({
+        key: `refill:${p.id}:${runOut}`,
+        kind: 'refill',
+        itemId: p.id,
+        message: `${p.name} runs out in about ${daysLeftText(today, runOut)}. Reorder for home delivery?`,
+      });
+    }
+  }
+
+  for (const item of shelf) {
+    const p = productOf(item.productId);
     if (!p) continue;
-    const check = Math.floor(daysBetween(item.startedOn, today) / PROGRESS_EVERY_DAYS);
+    const due = Math.floor(daysBetween(item.startedOn, today) / PROGRESS_EVERY_DAYS);
     const answered = progress.filter((a) => a.productId === p.id).length;
-    if (check >= 1 && answered < check) {
+    if (due >= 1 && answered < due) {
       candidates.push({
         key: `progress:${p.id}:${answered + 1}`,
         kind: 'progress',
-        productId: p.id,
+        itemId: p.id,
         check: answered + 1,
         message: `You have used ${p.name} for ${(answered + 1) * 4} weeks. Is it working?`,
       });
     }
   }
 
-  for (const item of routine) {
-    const p = product(item.productId);
+  for (const item of shelf) {
+    const p = productOf(item.productId);
     if (!p?.reapplyDaily) continue;
     candidates.push({
       key: `reapply:${p.id}:${today}`,
       kind: 'reapply',
-      productId: p.id,
-      message: `Out today? Reapply ${p.name} every 3 hours.`,
+      itemId: p.id,
+      message: `Heading out? Reapply ${p.name} every 3 hours.`,
     });
   }
 
